@@ -1,0 +1,124 @@
+<section id="lstm-model-page">
+    <header class="page-heading">
+        <p class="eyebrow">RNN models / standalone sequence model</p>
+        <h1>Patch-Embedding LSTM</h1>
+        <p class="intro">Classify tomato leaf images with a standalone LSTM over row-major spatial image patches. This model has no CNN feature extractor.</p>
+    </header>
+
+    <section class="card model-overview">
+        <div class="section-heading">
+            <div><p class="eyebrow">Architecture overview</p><h2>Image patches → LSTM → disease classes</h2></div>
+            <span id="lstm-model-status" class="status-pill {{ 'status-ready' if model_available else '' }}">{{ 'Model ready' if model_available else 'Model not trained yet' }}</span>
+        </div>
+        <div class="architecture-flow">
+            <span>RGB 224 × 224</span><b>→</b><span>14 × 14 spatial patches</span><b>→</b>
+            <span>196 × 768 patch values</span><b>→</b><span>Linear embedding 128</span><b>→</b>
+            <span>{{ config.num_layers }}-layer LSTM · {{ config.hidden_size }} hidden</span><b>→</b>
+            <span>10 disease logits</span>
+        </div>
+        <div class="architecture-notes">
+            <p><strong>Standalone sequence architecture:</strong> each 16 × 16 RGB patch is flattened locally to 768 values, linearly embedded, and given a learnable 2D-position embedding. Patches are fed row-by-row as a sequence of 196 vectors to the LSTM.</p>
+            <p><strong>No convolution layers:</strong> the LSTM reads patch embeddings directly; a final hidden state passes through LayerNorm, dropout and a fully connected 10-class layer. Softmax is applied only when producing prediction probabilities.</p>
+            <p><strong>Preprocessing:</strong> RGB resize to 224 × 224, tensor scaling to 0–1, then ImageNet mean/std normalization. Training and prediction use the same deterministic preprocessing; training adds horizontal-flip augmentation.</p>
+        </div>
+        {% if dataset.available %}
+        <div class="stat-grid">
+            <article class="card stat-card"><span>Training images</span><strong>{{ dataset.train_total }}</strong></article>
+            <article class="card stat-card"><span>Validation images</span><strong>{{ dataset.val_total }}</strong></article>
+            <article class="card stat-card"><span>Disease classes</span><strong>{{ dataset.classes|length }}</strong></article>
+            <article class="card stat-card"><span>Input dimensions</span><strong>224 × 224 × 3</strong></article>
+            <article class="card stat-card"><span>Trainable parameters</span><strong>{{ "{:,}".format(parameter_count) }}</strong></article>
+        </div>
+        <details class="compact-details">
+            <summary>Disease class names and class-to-index mapping</summary>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Class name</th><th>Index</th><th>Train images</th><th>Validation images</th></tr></thead>
+                    <tbody>{% for item in dataset.classes %}<tr><td>{{ item.name }}</td><td>{{ loop.index0 }}</td><td>{{ item.train }}</td><td>{{ item.val }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </details>
+        {% else %}
+        <p class="inline-status error-card">{{ dataset.error }}</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <div><p class="eyebrow">Independent training configuration</p><h2>LSTM training run</h2></div>
+            <a id="lstm-checkpoint-download" class="secondary-button" href="/api/lstm/checkpoint" {% if not model_available %}hidden{% endif %}>Download checkpoint</a>
+        </div>
+        <div class="model-controls">
+            <label class="inline-control" for="lstm-epochs">Epochs
+                <input id="lstm-epochs" type="number" min="1" max="50" value="{{ config.epochs }}">
+            </label>
+            <label class="inline-control" for="lstm-batch-size">Batch size
+                <input id="lstm-batch-size" type="number" min="1" max="64" value="{{ config.batch_size }}">
+            </label>
+            <label class="inline-control" for="lstm-learning-rate">Learning rate
+                <input id="lstm-learning-rate" type="number" min="0.000001" max="0.1" step="0.0001" value="{{ config.learning_rate }}">
+            </label>
+            <label class="inline-control" for="lstm-hidden-size">LSTM hidden size
+                <input id="lstm-hidden-size" type="number" min="16" max="512" value="{{ config.hidden_size }}">
+            </label>
+            <label class="inline-control" for="lstm-num-layers">LSTM layers
+                <input id="lstm-num-layers" type="number" min="1" max="4" value="{{ config.num_layers }}">
+            </label>
+            <label class="inline-control" for="lstm-dropout">Dropout
+                <input id="lstm-dropout" type="number" min="0" max="0.8" step="0.05" value="{{ config.dropout }}">
+            </label>
+            <label class="inline-control" for="lstm-workers">DataLoader workers
+                <select id="lstm-workers">
+                    {% for workers in [0, 2, 4, 8] %}
+                    <option value="{{ workers }}" {% if workers == config.num_workers %}selected{% endif %}>{{ workers }}{% if workers == 0 %} (Windows-safe){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="inline-control" for="lstm-training-mode">Training mode
+                <select id="lstm-training-mode">
+                    <option value="full" selected>Full training (all training images)</option>
+                    <option value="quick">Quick test (training subset)</option>
+                </select>
+            </label>
+            <label class="inline-control" for="lstm-quick-samples">Quick-test sample limit
+                <input id="lstm-quick-samples" type="number" min="1" max="5000" value="{{ config.quick_samples }}">
+            </label>
+            <button id="lstm-train" class="primary-button" type="button" {% if not dataset.available %}disabled{% endif %}>Start LSTM Training</button>
+            <button id="lstm-evaluate" class="secondary-button" type="button" {% if not model_available %}disabled{% endif %}>Evaluate on validation data</button>
+        </div>
+        <p id="lstm-training-status" class="inline-status" role="status">Ready. Full training uses all readable training images; quick mode is an explicit subset.</p>
+        <div class="progress-track"><div id="lstm-progress"></div></div>
+    </section>
+
+    <section class="stat-grid">
+        <article class="card stat-card"><span>Selected device</span><strong id="lstm-device-status">Not started</strong></article>
+        <article class="card stat-card"><span>Samples processed</span><strong id="lstm-samples-status">—</strong></article>
+        <article class="card stat-card"><span>Estimated remaining</span><strong id="lstm-eta-status">—</strong></article>
+        <article class="card stat-card"><span>Latest epoch duration</span><strong id="lstm-epoch-time">—</strong></article>
+        <article class="card stat-card"><span>Best validation accuracy</span><strong id="lstm-best-accuracy">—</strong></article>
+        <article class="card stat-card"><span>Training duration</span><strong id="lstm-training-time">—</strong></article>
+    </section>
+    <section class="chart-grid">
+        <article class="card chart-card"><h2>Training and validation accuracy</h2><canvas id="lstm-accuracy-chart"></canvas><p id="lstm-accuracy-message" class="inline-status">Train the LSTM to view its history.</p></article>
+        <article class="card chart-card"><h2>Training and validation loss</h2><canvas id="lstm-loss-chart"></canvas><p id="lstm-loss-message" class="inline-status">Train the LSTM to view its history.</p></article>
+    </section>
+
+    <section class="card">
+        <div class="section-heading"><div><p class="eyebrow">Model evaluation</p><h2>Validation confusion matrix and classification report</h2></div></div>
+        <p id="lstm-evaluation-status" class="inline-status">Evaluate the LSTM checkpoint to display validation metrics.</p>
+        <div class="table-wrap"><table id="lstm-confusion-table"></table></div>
+        <div class="table-wrap"><table id="lstm-report-table"></table></div>
+    </section>
+
+    <section class="card">
+        <div class="section-heading"><div><p class="eyebrow">Inference</p><h2>LSTM tomato leaf prediction</h2></div></div>
+        <div class="model-controls">
+            <input id="lstm-prediction-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+            <button id="lstm-choose-image" type="button" class="secondary-button">Choose leaf image</button>
+            <button id="lstm-predict" class="primary-button" type="button" disabled>Predict disease</button>
+        </div>
+        <img id="lstm-image-preview" class="advanced-image-preview" alt="Selected tomato leaf preview" hidden>
+        <p id="lstm-prediction-status" class="inline-status">Choose an image and a trained LSTM checkpoint to begin.</p>
+        <div id="lstm-prediction-output"></div>
+    </section>
+</section>
