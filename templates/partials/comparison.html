@@ -1,0 +1,37 @@
+<section class="page-heading">
+    <p class="eyebrow">Model comparison / measured results</p>
+    <h1>Model Comparison</h1>
+    <p class="intro">Validation accuracy, macro-averaged precision/recall/F1, and recorded training time from available checkpoints. Values are shown only when measured results exist.</p>
+</section>
+<section class="card">
+    <div class="section-heading">
+        <div><p class="eyebrow">Validation results</p><h2>Available trained models</h2></div>
+        <button id="refresh-comparison" class="secondary-button" type="button">Refresh comparison</button>
+    </div>
+    <p id="comparison-status" class="inline-status" role="status">Loading measured checkpoint results…</p>
+    <div class="table-wrap">
+        <table id="comparison-table">
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Accuracy</th>
+                    <th>Precision (macro)</th>
+                    <th>Recall (macro)</th>
+                    <th>F1-score (macro)</th>
+                    <th>Training time</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-model="cnn"><th>Basic CNN</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="ann"><th>ANN</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="resnet50"><th>ResNet18</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="resnext50"><th>ResNeXt50-32x4d</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="convnext_tiny"><th>ConvNeXt-Tiny</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="efficientnet_b0"><th>EfficientNetB0</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="rnn"><th>CNN-RNN hybrid</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="lstm"><th>Patch-Embedding LSTM</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-model="gru"><th>Patch-Embedding GRU</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>

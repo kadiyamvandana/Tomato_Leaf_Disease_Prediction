@@ -1,0 +1,46 @@
+<section class="page-heading">
+    <p class="eyebrow">Data preparation</p>
+    <h1>Advanced Data Augmentation</h1>
+    <p class="intro">Training images are augmented at load time to expose image classifiers to realistic variation while validation images remain unchanged for fair evaluation.</p>
+</section>
+<section class="stat-grid">
+    <article class="card stat-card"><span>Basic CNN</span><strong>Horizontal flip</strong></article>
+    <article class="card stat-card"><span>Advanced models</span><strong>Flip + rotation</strong></article>
+    <article class="card stat-card"><span>Color variation</span><strong>Jitter ±12%</strong></article>
+    <article class="card stat-card"><span>Validation set</span><strong>Unmodified</strong></article>
+</section>
+<section class="about-grid">
+    <article class="card">
+        <p class="eyebrow">Geometric transforms</p>
+        <h2>Horizontal flip and rotation</h2>
+        <p>Advanced image models randomly flip training images horizontally, rotate them within ±12 degrees, and resize them to the model's configured input size. The baseline CNN uses a random horizontal flip.</p>
+    </article>
+    <article class="card">
+        <p class="eyebrow">Color transforms</p>
+        <h2>Brightness, contrast, saturation</h2>
+        <p>Advanced model training applies modest random color jitter to reduce sensitivity to lighting and camera variation. Normalization is applied after augmentation using the pretrained-model image statistics.</p>
+    </article>
+</section>
+<section class="card">
+    <div class="section-heading">
+        <div><p class="eyebrow">Training samples</p><h2>Local tomato leaf gallery</h2></div>
+        <a class="secondary-button" href="{{ url_for('dataset_page') }}" data-workspace-url="/workspace/dataset">Explore dataset</a>
+    </div>
+    {% if dataset.available %}
+    <div class="gallery-grid">
+        {% for sample in gallery %}
+        <figure class="gallery-item">
+            <button type="button" class="gallery-preview" data-preview="{{ sample.url }}" aria-label="Preview {{ sample.class_name }}">
+                <img src="{{ sample.url }}" alt="Tomato leaf, {{ sample.class_name }}" loading="lazy">
+            </button>
+            <figcaption><strong>{{ sample.class_name }}</strong><span>{{ sample.split }} sample</span></figcaption>
+        </figure>
+        {% else %}
+        <p class="inline-status">No readable images were found in the local dataset.</p>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="inline-status error-card">{{ dataset.error }}</p>
+    {% endif %}
+</section>
+<dialog id="image-dialog" class="image-dialog"><button class="dialog-close" type="button" aria-label="Close preview">×</button><img alt="Dataset image preview"></dialog>

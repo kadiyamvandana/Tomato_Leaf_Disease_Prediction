@@ -1,0 +1,32 @@
+<section class="page-heading">
+    <p class="eyebrow">Training tools</p>
+    <h1>Performance Optimization</h1>
+    <p class="intro">Tune training throughput and convergence using the model-specific training controls. Compare recorded validation metrics and training time after each run.</p>
+</section>
+<section class="stat-grid">
+    <article class="card stat-card"><span>Batch size</span><strong>1–64</strong></article>
+    <article class="card stat-card"><span>Learning rate</span><strong>Configurable</strong></article>
+    <article class="card stat-card"><span>DataLoader workers</span><strong>0–8</strong></article>
+    <article class="card stat-card"><span>Run profiles</span><strong>Quick / Full</strong></article>
+</section>
+<section class="card">
+    <div class="section-heading">
+        <div><p class="eyebrow">Choose an experiment</p><h2>Training configuration by model</h2></div>
+        <a class="secondary-button" href="{{ url_for('model_comparison_page') }}" data-workspace-url="/workspace/cnn/comparison">View model comparison</a>
+    </div>
+    <p class="inline-status">Every run reports measured progress, validation accuracy and loss, elapsed training time, and evaluation metrics. Adjust batch size and learning rate on the selected model page, then use Model Comparison to review saved results.</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Model</th><th>Training controls</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for model in models %}
+                <tr>
+                    <td>{{ model.title }}</td>
+                    <td>Batch size · learning rate · worker count · quick/full run</td>
+                    <td><a class="secondary-button" href="{{ url_for(model.endpoint) }}" data-workspace-url="{{ model.workspace }}">Open model</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
