@@ -1,0 +1,162 @@
+<section id="advanced-model-page" data-model-key="{{ model_key }}">
+    <header class="page-heading">
+        <p class="eyebrow">
+            {% if model_key == 'rnn' %}Sequential models / CNN-RNN hybrid
+            {% elif model_key == 'gru' %}Sequential models / standalone patch GRU
+            {% elif model_key == 'ann' %}Models / fully connected artificial neural network
+            {% else %}Transfer learning / ImageNet-pretrained CNN{% endif %}
+        </p>
+        <h1>{{ model.title }}</h1>
+        <p class="intro">{{ model.description }}</p>
+    </header>
+
+    <section class="card model-overview">
+        <div class="section-heading">
+            <div><p class="eyebrow">Architecture overview</p><h2>{{ model.title }}</h2></div>
+            <span id="advanced-model-status" class="status-pill {{ 'status-ready' if model_available else '' }}">{{ 'Model ready' if model_available else 'Model not trained yet' }}</span>
+        </div>
+        <div class="architecture-flow"><span>{{ model.architecture }}</span></div>
+        {% if model_key == 'rnn' %}
+        <div class="architecture-notes">
+            <p><strong>CNN feature extractor:</strong> four stride-2 convolution blocks map a 224 × 224 image to 256 × 14 × 14 feature maps.</p>
+            <p><strong>Sequence conversion:</strong> the 14 × 14 spatial positions become 196 ordered time steps, each with 256 CNN features: [batch, 196, 256].</p>
+            <p><strong>Vanilla RNN:</strong> {{ config.num_layers }} tanh RNN layer(s), {{ config.hidden_size }} hidden units; the final sequence output feeds the disease classifier.</p>
+            {% if parameter_count %}<p><strong>Trainable parameters:</strong> {{ "{:,}".format(parameter_count) }}</p>{% endif %}
+        </div>
+        {% elif model_key == 'gru' %}
+        <div class="architecture-notes">
+            <p><strong>Patch sequence:</strong> resize the RGB image to 224 × 224, split into a row-major grid of 196 non-overlapping 16 × 16 patches, and flatten each patch to 768 pixel values.</p>
+            <p><strong>Embedding and recurrent layers:</strong> a linear projection maps each patch to 128 features and adds learned position embeddings. The sequence shape is [batch, 196, 128], processed by {{ config.num_layers }} GRU layer(s) with {{ config.hidden_size }} hidden units.</p>
+            <p><strong>Standalone GRU:</strong> no convolutional feature extractor is used. LayerNorm, dropout, and a fully connected layer produce 10 class logits. Trainable parameters: {{ "{:,}".format(parameter_count) if parameter_count else "not available" }}.</p>
+        </div>
+        {% elif model_key == 'ann' %}
+        <div class="architecture-notes">
+            <p><strong>Dense image representation:</strong> normalized RGB images are reduced to 28 × 28 per channel by adaptive average pooling, then flattened into 2,352 input values.</p>
+            <p><strong>Artificial neural network:</strong> fully connected 2,352 → 256 → 128 → {{ dataset.classes|length if dataset.available else 10 }} layers use ReLU and dropout. No convolution or pretrained backbone is used. Trainable parameters: {{ "{:,}".format(parameter_count) }}.</p>
+        </div>
+        {% endif %}
+        {% if dataset.available %}
+        <div class="stat-grid">
+            <article class="card stat-card"><span>Training images</span><strong>{{ dataset.train_total }}</strong></article>
+            <article class="card stat-card"><span>Validation images</span><strong>{{ dataset.val_total }}</strong></article>
+            <article class="card stat-card"><span>Disease classes</span><strong>{{ dataset.classes|length }}</strong></article>
+            <article class="card stat-card"><span>Input size</span><strong>{{ config.image_size }} × {{ config.image_size }}</strong></article>
+        </div>
+        <details class="compact-details">
+            <summary>Dataset classes and class-to-index mapping</summary>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Class name</th><th>Index</th><th>Train images</th><th>Validation images</th></tr></thead>
+                    <tbody>{% for item in dataset.classes %}<tr><td>{{ item.name }}</td><td>{{ loop.index0 }}</td><td>{{ item.train }}</td><td>{{ item.val }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </details>
+        {% else %}
+        <p class="inline-status error-card">{{ dataset.error }}</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <div><p class="eyebrow">Training configuration</p><h2>Independent training run</h2></div>
+            <a id="advanced-checkpoint-download" class="secondary-button" href="/api/cnn/{{ model_key }}/checkpoint" {% if not model_available %}hidden{% endif %}>Download checkpoint</a>
+        </div>
+        <div class="model-controls">
+            <label class="inline-control" for="advanced-epochs">Epochs
+                <input id="advanced-epochs" type="number" min="{{ 2 if model_key == 'resnext50' else 1 }}" max="50" value="{{ config.epochs }}">
+            </label>
+            <label class="inline-control" for="advanced-batch-size">Batch size
+                <input id="advanced-batch-size" type="number" min="1" max="64" value="{{ config.batch_size }}">
+            </label>
+            {% if model_key in ('convnext_tiny', 'resnext50') %}
+            <label class="inline-control" for="advanced-image-size">Image size
+                <input id="advanced-image-size" type="number" min="64" max="512" step="32" value="{{ config.image_size }}">
+            </label>
+            {% endif %}
+            {% if model_key == 'convnext_tiny' %}
+            <label class="inline-control" for="advanced-freeze-backbone">
+                <input id="advanced-freeze-backbone" type="checkbox" {% if config.freeze_backbone %}checked{% endif %}>
+                Freeze {{ model.title }} backbone
+            </label>
+            {% endif %}
+            {% if model_key == 'convnext_tiny' %}
+            <label class="inline-control" for="advanced-early-stopping">
+                <input id="advanced-early-stopping" type="checkbox" {% if config.early_stopping %}checked{% endif %}>
+                Enable early stopping
+            </label>
+            {% endif %}
+            <label class="inline-control" for="advanced-learning-rate">Learning rate
+                <input id="advanced-learning-rate" type="number" min="0.000001" max="0.1" step="0.00001" value="{{ config.learning_rate }}">
+            </label>
+            <label class="inline-control" for="advanced-workers">DataLoader workers
+                <select id="advanced-workers">
+                    {% for workers in [0, 2, 4, 8] %}
+                    <option value="{{ workers }}" {% if workers == config.num_workers %}selected{% endif %}>{{ workers }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="inline-control" for="advanced-training-mode">Training mode
+                <select id="advanced-training-mode">
+                    <option value="full" {% if config.training_mode == 'full' %}selected{% endif %}>Full training</option>
+                    {% if model_key != 'resnext50' %}
+                    <option value="quick" {% if config.training_mode == 'quick' %}selected{% endif %}>{% if model_key == 'convnext_tiny' %}Quick test (3 epochs, batch size 32, 128 × 128){% else %}Quick test subset{% endif %}</option>
+                    {% endif %}
+                </select>
+            </label>
+            {% if model_key == 'resnext50' %}
+            <label class="inline-control" for="advanced-time-budget">Training budget (minutes)
+                <input id="advanced-time-budget" type="number" min="1" max="180" value="{{ config.time_budget_minutes }}">
+            </label>
+            {% endif %}
+            {% if model_key != 'resnext50' %}
+            <label class="inline-control" for="advanced-quick-samples">Quick-test sample limit
+                <input id="advanced-quick-samples" type="number" min="1" max="5000" value="{{ config.quick_samples }}">
+            </label>
+            {% endif %}
+            {% if model_key in ('rnn', 'gru') %}
+            <label class="inline-control" for="advanced-hidden-size">Hidden size
+                <input id="advanced-hidden-size" type="number" min="16" max="1024" step="1" value="{{ config.hidden_size }}">
+            </label>
+            <label class="inline-control" for="advanced-num-layers">{{ 'GRU' if model_key == 'gru' else 'RNN' }} layers
+                <input id="advanced-num-layers" type="number" min="1" max="4" step="1" value="{{ config.num_layers }}">
+            </label>
+            {% endif %}
+            <button id="advanced-train" class="primary-button" type="button" {% if not dataset.available %}disabled{% endif %}>Start Training</button>
+            <button id="advanced-evaluate" class="secondary-button" type="button" {% if not model_available %}disabled{% endif %}>Evaluate on validation data</button>
+        </div>
+        <p id="advanced-training-status" class="inline-status" role="status">Ready. Training uses the detected local train/validation folders.</p>
+        <div class="progress-track"><div id="advanced-progress"></div></div>
+    </section>
+
+    <section class="stat-grid">
+        <article class="card stat-card"><span>Training device</span><strong id="advanced-device-status">Not started</strong></article>
+        <article class="card stat-card"><span>Samples processed / planned (all epochs)</span><strong id="advanced-samples-status">—</strong></article>
+        <article class="card stat-card"><span>Estimated remaining</span><strong id="advanced-eta-status">—</strong></article>
+        <article class="card stat-card"><span>Latest epoch duration</span><strong id="advanced-epoch-time">—</strong></article>
+        <article class="card stat-card"><span>Best validation accuracy</span><strong id="advanced-best-accuracy">—</strong></article>
+        <article class="card stat-card"><span>Training time</span><strong id="advanced-training-time">—</strong></article>
+    </section>
+    <section class="chart-grid">
+        <article class="card chart-card"><h2>Training and validation accuracy</h2><canvas id="advanced-accuracy-chart"></canvas><p id="advanced-accuracy-message" class="inline-status">Train this model to view its history.</p></article>
+        <article class="card chart-card"><h2>Training and validation loss</h2><canvas id="advanced-loss-chart"></canvas><p id="advanced-loss-message" class="inline-status">Train this model to view its history.</p></article>
+    </section>
+
+    <section class="card">
+        <div class="section-heading"><div><p class="eyebrow">Model evaluation</p><h2>Validation confusion matrix and classification report</h2></div></div>
+        <p id="advanced-evaluation-status" class="inline-status">Evaluate a trained checkpoint to display validation metrics.</p>
+        <div class="table-wrap"><table id="advanced-confusion-table"></table></div>
+        <div class="table-wrap"><table id="advanced-report-table"></table></div>
+    </section>
+
+    <section class="card">
+        <div class="section-heading"><div><p class="eyebrow">Inference</p><h2>{{ model.title }} tomato leaf prediction</h2></div></div>
+        <div class="model-controls">
+            <input id="advanced-prediction-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+            <button id="advanced-choose-image" type="button" class="secondary-button">Choose leaf image</button>
+            <button id="advanced-predict" class="primary-button" type="button" disabled>Predict disease</button>
+        </div>
+        <img id="advanced-image-preview" class="advanced-image-preview" alt="Selected tomato leaf preview" hidden>
+        <p id="advanced-prediction-status" class="inline-status">Choose an image and a trained checkpoint to begin.</p>
+        <div id="advanced-prediction-output"></div>
+    </section>
+</section>
