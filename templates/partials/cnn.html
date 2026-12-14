@@ -1,0 +1,66 @@
+<section class="page-heading">
+    <p class="eyebrow">Models / deep learning</p><h1>CNN Model Dashboard</h1>
+    <p class="intro">Train and evaluate a convolutional neural network on the project’s local tomato leaf images. Training runs in the background.</p>
+</section>
+<section class="card model-overview">
+    <div class="section-heading"><div><p class="eyebrow">Architecture overview</p><h2>Convolutional Neural Network</h2></div><span id="model-status" class="status-pill {{ 'status-ready' if model_available else '' }}">{{ 'Model ready' if model_available else 'Model not trained yet' }}</span></div>
+    <div class="architecture-flow"><span>RGB 96×96</span><b>→</b><span>Conv 32 + ReLU + Pool</span><b>→</b><span>Conv 16 + ReLU + Pool</span><b>→</b><span>Conv 8 + ReLU + Pool</span><b>→</b><span>Dense 128 + Dropout</span><b>→</b><span>Output · {{ class_count }} classes</span></div>
+    <div class="config-grid"><div><span>Input size</span><strong>96 × 96 × 3</strong></div><div><span>Convolution / pooling</span><strong>3 / 3</strong></div><div><span>Optimizer / loss</span><strong>Adam / Cross Entropy</strong></div><div><span>Dataset classes</span><strong>{{ class_count }}</strong></div><div><span>Fully connected layers</span><strong>2</strong></div><div><span>Activations</span><strong>ReLU / Softmax</strong></div><div><span>Trainable parameters</span><strong>{{ "{:,}".format(parameter_count) }}</strong></div><div><span>Input scaling</span><strong>RGB / 0–1</strong></div></div>
+    <div class="button-row">
+        <label class="inline-control" for="cnn-epochs">Epochs
+            <input id="cnn-epochs" type="number" min="3" max="3" value="3" readonly>
+        </label>
+        <label class="inline-control" for="cnn-batch-size">Batch size
+            <input id="cnn-batch-size" type="number" min="1" max="64" value="32">
+        </label>
+        <label class="inline-control" for="cnn-learning-rate">Learning rate
+            <input id="cnn-learning-rate" type="number" min="0.000001" max="0.1" step="0.0001" value="0.001">
+        </label>
+        <label class="inline-control" for="cnn-workers">DataLoader workers
+            <select id="cnn-workers"><option value="0">0</option><option value="2" selected>2 (Windows-compatible)</option><option value="4">4</option><option value="8">8</option></select>
+        </label>
+        <label class="inline-control" for="cnn-training-mode">Training mode
+            <select id="cnn-training-mode"><option value="full" selected>Full training</option><option value="quick">Quick test subset</option></select>
+        </label>
+        <label class="inline-control" for="cnn-quick-samples">Quick-test sample limit
+            <input id="cnn-quick-samples" type="number" min="1" max="5000" value="1000" disabled>
+        </label>
+        <button id="cnn-train" class="primary-button" type="button">Train CNN</button>
+        <button id="cnn-evaluate" class="secondary-button" type="button">Evaluate on validation data</button>
+    </div>
+    <div id="cnn-status" class="inline-status" role="status">Ready. Training will use the detected train/val image folders.</div>
+    <div class="progress-track"><div id="cnn-progress"></div></div>
+</section>
+<section class="stat-grid">
+    <article class="card stat-card"><span>Training device</span><strong id="cnn-device">Not started</strong></article>
+    <article class="card stat-card"><span>Samples processed</span><strong id="cnn-samples">—</strong></article>
+    <article class="card stat-card"><span>Estimated remaining</span><strong id="cnn-eta">—</strong></article>
+    <article class="card stat-card"><span>Latest epoch duration</span><strong id="cnn-epoch-time">—</strong></article>
+</section>
+<div class="button-row source-controls"><button type="button" class="secondary-button" data-scroll="#cnn-results">Interactive Output</button><button type="button" class="secondary-button source-toggle" data-source-url="/cnn/source">Python Source Code</button></div>
+<section id="cnn-results" class="stat-grid">
+    <article class="card stat-card"><span>Best validation accuracy</span><strong id="best-val">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>Final training accuracy</span><strong id="final-train">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>Final validation accuracy</span><strong id="final-val">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>Precision</span><strong id="cnn-precision">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>Recall</span><strong id="cnn-recall">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>F1-score</span><strong id="cnn-f1">Model not trained yet</strong></article>
+    <article class="card stat-card"><span>Training time</span><strong id="train-time">Model not trained yet</strong></article>
+</section>
+<section class="chart-grid">
+    <article class="card chart-card"><h2>Training and validation accuracy</h2><canvas id="cnn-accuracy-chart"></canvas><p id="cnn-accuracy-message" class="inline-status">Model not trained yet. Please train the CNN first.</p></article>
+    <article class="card chart-card"><h2>Training and validation loss</h2><canvas id="cnn-loss-chart"></canvas><p id="cnn-loss-message" class="inline-status">Model not trained yet. Please train the CNN first.</p></article>
+</section>
+<section class="card">
+    <div class="section-heading"><div><p class="eyebrow">Model evaluation</p><h2>Validation confusion matrix and classification report</h2></div></div>
+    <div id="evaluation-status" class="inline-status">Model not trained yet. Please train the CNN first.</div>
+    <div class="table-wrap"><table id="confusion-table"></table></div>
+    <div class="table-wrap"><table id="report-table"></table></div>
+</section>
+<section class="card">
+    <div class="section-heading"><div><p class="eyebrow">Inference</p><h2>Tomato leaf prediction playground</h2></div></div>
+    <div id="drop-zone" class="drop-zone" tabindex="0"><strong>Drop a leaf image here</strong><span>or choose a JPG, JPEG, or PNG (max 10 MB)</span><input id="prediction-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden><button id="choose-image" type="button" class="secondary-button">Choose image</button></div>
+    <div class="prediction-layout"><img id="image-preview" alt="Selected image preview" hidden><div class="prediction-panel"><p id="prediction-status" class="inline-status">Model not trained yet. Please train the CNN first.</p><div id="prediction-output"></div></div></div>
+    <div class="button-row"><button id="predict-image" class="primary-button" type="button" disabled>Predict Disease</button><button id="clear-image" class="secondary-button" type="button">Clear Image</button></div>
+</section>
+<section id="source-panel" class="card" hidden><h2>cnn_model.py and cnn_train.py</h2><pre><code id="source-code"></code></pre></section>
