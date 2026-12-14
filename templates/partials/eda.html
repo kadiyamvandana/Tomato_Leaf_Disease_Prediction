@@ -1,0 +1,21 @@
+<section class="page-heading">
+    <p class="eyebrow">Dataset workspace</p><h1>Exploratory Data Analysis</h1>
+    <p class="intro">Distribution, image properties, and pixel statistics computed from the actual local image files.</p>
+</section>
+<div id="eda-status" class="inline-status">Analyzing local images…</div>
+<section class="stat-grid" id="eda-stats" hidden>
+    <article class="card stat-card"><span>Images in dataset</span><strong id="eda-total"></strong></article>
+    <article class="card stat-card"><span>Classes</span><strong id="eda-class-count"></strong></article>
+    <article class="card stat-card"><span>Balance</span><strong id="eda-balance"></strong></article>
+    <article class="card stat-card"><span>Unreadable sampled images</span><strong id="eda-invalid"></strong></article>
+</section>
+<section class="chart-grid">
+    <article class="card chart-card"><h2>Class image counts</h2><canvas id="class-bar-chart"></canvas></article>
+    <article class="card chart-card"><h2>Class share</h2><canvas id="class-pie-chart"></canvas></article>
+    <article class="card chart-card chart-wide"><h2>Training and validation comparison</h2><canvas id="split-chart"></canvas></article>
+    <article class="card chart-card chart-wide"><h2>RGB pixel intensity distribution</h2><p>Histogram calculated on the sampled images listed below.</p><canvas id="pixel-chart"></canvas></article>
+</section>
+<section class="card">
+    <div class="section-heading"><div><p class="eyebrow">Sampled image inspection</p><h2>Image properties</h2></div><span id="analyzed-count" class="data-badge"></span></div>
+    <div class="table-wrap"><table><thead><tr><th>Class</th><th>Width</th><th>Height</th><th>Channels</th><th>Format</th><th>Min pixel</th><th>Max pixel</th><th>Avg intensity</th></tr></thead><tbody id="property-rows"></tbody></table></div>
+</section>
